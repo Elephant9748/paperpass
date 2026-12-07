@@ -19,10 +19,22 @@ jobs:
           echo 'nameserver 9.9.9.9' >/etc/resolv.conf
           echo 'nameserver 149.112.112.112' >>/etc/resolv.conf
 
-      - name: Install dependencies
+      - name: Archlinux -Syu
         shell: bash
         run: | 
-          pacman --noconfirm -Syu && pacman --needed --noconfirm -S base-devel cmake ninja curl jq nodejs git wget
+          pacman --noconfirm -Syu && pacman --needed --noconfirm -S wget
+
+      - name: Forgejo Cli
+        shell: bash
+        run: |
+          wget https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/v0.3.0/forgejo-cli-linux.gz
+          gzip -dk forgejo-cli-linux.gz
+          mv forgejo-cli-linux fj
+          chmod +x fj
+          install -Dm755 fj /usr/local/bin/
+          fj version
+          echo "------------------------"
+          echo "Forgejo install success."
 
       - name: Checkout code
         uses: https://code.forgejo.org/actions/checkout@v5
@@ -86,7 +98,7 @@ jobs:
           echo 'nameserver 9.9.9.9' >/etc/resolv.conf
           echo 'nameserver 149.112.112.112' >>/etc/resolv.conf
 
-      - name: Install dependencies
+      - name: Archlinux -Syu
         shell: bash
         run: | 
           pacman --noconfirm -Syu && pacman --needed --noconfirm -S base-devel cmake ninja curl jq nodejs git
@@ -109,17 +121,17 @@ jobs:
         run: |
           cargo install cargo-zigbuild
 
-      - name: Forgejo Cli
-        shell: bash
-        run: |
-          wget https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/v0.3.0/forgejo-cli-linux.gz
-          gzip -dk forgejo-cli-linux.gz
-          mv forgejo-cli-linux fj
-          chmod +x fj
-          install -Dm755 fj /usr/local/bin/
-          fj version
-          echo "------------------------"
-          echo "Forgejo install success."
+      # - name: Forgejo Cli
+      #   shell: bash
+      #   run: |
+      #     wget https://codeberg.org/forgejo-contrib/forgejo-cli/releases/download/v0.3.0/forgejo-cli-linux.gz
+      #     gzip -dk forgejo-cli-linux.gz
+      #     mv forgejo-cli-linux fj
+      #     chmod +x fj
+      #     install -Dm755 fj /usr/local/bin/
+      #     fj version
+      #     echo "------------------------"
+      #     echo "Forgejo install success."
 
       - name: Build release
         run: |
