@@ -113,87 +113,44 @@ jobs:
           zsh xz-utils lz4 musl-tools brotli zstd
 
       - name: Install Rust
-        uses: dtolnay/rust-toolchain@master
+        uses: dtolnay/rust-toolchain@stable
         with:
           toolchain: ${{ matrix.rust }}
           target: ${{ matrix.target }}
 
-      - name: Use Cross
-        if: matrix.os == 'ubuntu-latest' && matrix.target != ''
-        shell: bash
-        run: |
-          # In the past, new releases of 'cross' have broken CI. So for now, we
-          # pin it. We also use their pre-compiled binary releases because cross
-          # has over 100 dependencies and takes a bit to compile.
-          dir="$RUNNER_TEMP/cross-download"
-          mkdir "$dir"
-          echo "$dir" >> $GITHUB_PATH
-          cd "$dir"
-          curl -LO "https://github.com/cross-rs/cross/releases/download/$CROSS_VERSION/cross-x86_64-unknown-linux-gnu.tar.gz"
-          tar -xf cross-x86_64-unknown-linux-gnu.tar.gz
-          echo "CARGO=cross" >> $GITHUB_ENV
-
-      - name: Set target variables
-        shell: bash
-        run: |
-          echo "TARGET_FLAGS=--target ${{ matrix.target }}" >> $GITHUB_ENV
-          echo "TARGET_DIR=./target/${{ matrix.target }}" >> $GITHUB_ENV
-
-      - name: Show command used for Cargo
-        shell: bash
-        run: |
-          echo "cargo command is: ${{ env.CARGO }}"
-          echo "target flag is: ${{ env.TARGET_FLAGS }}"
-          echo "target dir is: ${{ env.TARGET_DIR }}"
-
       - name: Build release binary
-        shell: bash
-        run: |
-          ${{ env.CARGO }} build --verbose --release ${{ env.TARGET_FLAGS }}
-          if [ "${{ matrix.os }}" = "windows-latest" ]; then
-          bin="target/${{ matrix.target }}/release/paperpass.exe"
-          else
-          bin="target/${{ matrix.target }}/release/paperpass"
-          fi
-          echo "BIN=$bin" >> $GITHUB_ENV
-
-      - name: Strip release binary (cross)
-        if: env.CARGO == 'cross'
-        shell: bash
-        run: |
-          docker run --rm -v \
-          "$PWD/target:/target:Z" \
-          "ghcr.io/cross-rs/${{ matrix.target }}:main" \
-          "${{ matrix.strip }}" \
-          "/$BIN"
-
-      - name: Determine archive name
-        shell: bash
         run: |
           version="${{ needs.create-release.outputs.version }}"
-          echo "ARCHIVE=paperpass-$version-${{ matrix.name }}" >> $GITHUB_ENV
+          cargo build --profile release-small --target ${{ matrix.target }}
+          ls -la target/release-small
 
-      - name: Creating directory for archive
-        shell: bash
-        run: |
-          mkdir -p "$ARCHIVE"
-          # mkdir -p "$ARCHIVE"/{qrcode,stegano}
-          cp "$BIN" "$ARCHIVE"/
-
-      - name: Build archive (Unix)
-        shell: bash
-        if: matrix.os != 'windows-latest'
-        run: |
-          tar czf "$ARCHIVE.tar.gz" "$ARCHIVE"
-          shasum -a 256 "$ARCHIVE.tar.gz" > "$ARCHIVE.tar.gz.sha256"
-          echo "ASSET=$ARCHIVE.tar.gz" >> $GITHUB_ENV
-          echo "ASSET_SUM=$ARCHIVE.tar.gz.sha256" >> $GITHUB_ENV
-
-      - name: Upload release archive
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        shell: bash
-        run: |
-          version="${{ needs.create-release.outputs.version }}"
-          gh release upload "$version" ${{ env.ASSET }} ${{ env.ASSET_SUM }}
-
+      # - name: Determine archive name
+      #   shell: bash
+      #   run: |
+      #     version="${{ needs.create-release.outputs.version }}"
+      #     echo "ARCHIVE=paperpass-$version-${{ matrix.name }}" >> $GITHUB_ENV
+      #
+      # - name: Creating directory for archive
+      #   shell: bash
+      #   run: |
+      #     mkdir -p "$ARCHIVE"
+      #     # mkdir -p "$ARCHIVE"/{qrcode,stegano}
+      #     cp "$BIN" "$ARCHIVE"/
+      #
+      # - name: Build archive (Unix)
+      #   shell: bash
+      #   if: matrix.os != 'windows-latest'
+      #   run: |
+      #     tar czf "$ARCHIVE.tar.gz" "$ARCHIVE"
+      #     shasum -a 256 "$ARCHIVE.tar.gz" > "$ARCHIVE.tar.gz.sha256"
+      #     echo "ASSET=$ARCHIVE.tar.gz" >> $GITHUB_ENV
+      #     echo "ASSET_SUM=$ARCHIVE.tar.gz.sha256" >> $GITHUB_ENV
+      #
+      # - name: Upload release archive
+      #   env:
+      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      #   shell: bash
+      #   run: |
+      #     version="${{ needs.create-release.outputs.version }}"
+      #     gh release upload "$version" ${{ env.ASSET }} ${{ env.ASSET_SUM }}
+      #
