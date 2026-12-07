@@ -17,6 +17,21 @@ on:
 
 permissions:
   contents: write
+env:
+  # For some builds, we use cross to test on 32-bit and big-endian
+  # systems.
+  CARGO: cargo
+  # When CARGO is set to CROSS, this is set to `--target matrix.target`.
+  TARGET_FLAGS:
+  # When CARGO is set to CROSS, TARGET_DIR includes matrix.target.
+  TARGET_DIR: ./target
+  # Emit backtraces on panics.
+  RUST_BACKTRACE: 1
+  # Build static releases with PCRE2.
+  # PCRE2_SYS_STATIC: 1
+  ZIG_VERSION: 0.17.1
+  CARGO_PROFILE: release-small
+  BIN_NAME: paperpass
 
 jobs:
   create-release:
@@ -52,7 +67,7 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         # run: gh release create $VERSION --draft --verify-tag --latest --notes-from-tag --title paperpass-$VERSION
-        run: gh release create $VERSION -d --latest --generate-notes --title paperpass-$VERSION
+        run: gh release create $VERSION -d --latest --generate-notes --title ${{ env.BIN_NAME }}-$VERSION
     outputs:
       version: ${{ env.VERSION }}
 
@@ -60,20 +75,6 @@ jobs:
     name: ${{ matrix.name }}
     needs: ["create-release"]
     runs-on: ${{ matrix.os }}
-    env:
-      # For some builds, we use cross to test on 32-bit and big-endian
-      # systems.
-      CARGO: cargo
-      # When CARGO is set to CROSS, this is set to `--target matrix.target`.
-      TARGET_FLAGS:
-      # When CARGO is set to CROSS, TARGET_DIR includes matrix.target.
-      TARGET_DIR: ./target
-      # Emit backtraces on panics.
-      RUST_BACKTRACE: 1
-      # Build static releases with PCRE2.
-      # PCRE2_SYS_STATIC: 1
-      ZIG_VERSION: 0.17.1
-      CARGO_PROFILE: release-small
     strategy:
       fail-fast: false
       matrix:
@@ -134,9 +135,9 @@ jobs:
           cargo zigbuild --profile release-small --target ${{ matrix.target }}
 
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
-          bin="target/${{ matrix.target }}/${{ env.CARGO_PROFILE }}/paperpass.exe"
+          bin="target/${{ matrix.target }}/${{ env.CARGO_PROFILE }}/${{ env.BIN_NAME }}.exe"
           else
-          bin="target/${{ matrix.target }}/${{ env.CARGO_PROFILE }}/paperpass"
+          bin="target/${{ matrix.target }}/${{ env.CARGO_PROFILE }}/${{ env.BIN_NAME }}"
           fi
           echo "BIN=$bin" >> $GITHUB_ENV
 
@@ -144,7 +145,7 @@ jobs:
         shell: bash
         run: |
           version="${{ needs.create-release.outputs.version }}"
-          echo "ARCHIVE=paperpass-$version-${{ matrix.name }}" >> $GITHUB_ENV
+          echo "ARCHIVE=${{ env.BIN_NAME }}-$version-${{ matrix.name }}" >> $GITHUB_ENV
 
       - name: Creating directory for archive
         shell: bash
