@@ -68,14 +68,11 @@ jobs:
       TARGET_FLAGS:
       # When CARGO is set to CROSS, TARGET_DIR includes matrix.target.
       TARGET_DIR: ./target
-      # Bump this as appropriate. We pin to a version to make sure CI
-      # continues to work as cross releases in the past have broken things
-      # in subtle ways.
-      CROSS_VERSION: v0.2.5
       # Emit backtraces on panics.
       RUST_BACKTRACE: 1
       # Build static releases with PCRE2.
       # PCRE2_SYS_STATIC: 1
+      ZIG_VERSION: 0.17.1
     strategy:
       fail-fast: false
       matrix:
@@ -85,19 +82,16 @@ jobs:
             rust: stable
             target: x86_64-unknown-linux-gnu
             name: x86_64-linux-gnu
-            strip: x86_64-linux-gnu-strip
           - build: x86_64-musl
             os: ubuntu-latest
             rust: stable
             target: x86_64-unknown-linux-musl
             name: x86_64-linux-musl
-            strip: x86_64-linux-musl-strip
           - build: aarch64-gnu
             os: ubuntu-latest
             rust: stable
             target: aarch64-unknown-linux-gnu
             name: aarch64-linux-gnu
-            strip: aarch64-linux-gnu-strip
             qemu: qemu-aarch64
 
     steps:
@@ -118,39 +112,56 @@ jobs:
           toolchain: ${{ matrix.rust }}
           target: ${{ matrix.target }}
 
+      - name: Install Zig Bin
+        run: |
+          curl -fL -o zig.tar.xz "https://ziglang.org/download/${{ env.ZIG_VERSION }}/zig-x86_64-linux-${{ env.ZIG_VERSION }}.tar.xz"
+          tar xJf zig.tar.xz
+          sudo mv zig-x86_64-linux-${{ env.ZIG_VERSION }} /usr/local/zig
+          echo "/usr/local/zig" >> $GITHUB_PATH
+
+      - name: Install cargo-zigbuild
+        run: |
+          cargo install cargo-zigbuild
+
       - name: Build release binary
         run: |
           version="${{ needs.create-release.outputs.version }}"
-          cargo build --profile release-small --target ${{ matrix.target }}
-          ls -la target/release-small
+          cargo zigbuild --profile release-small --target ${{ matrix.target }}
 
-      # - name: Determine archive name
-      #   shell: bash
-      #   run: |
-      #     version="${{ needs.create-release.outputs.version }}"
-      #     echo "ARCHIVE=paperpass-$version-${{ matrix.name }}" >> $GITHUB_ENV
-      #
-      # - name: Creating directory for archive
-      #   shell: bash
-      #   run: |
-      #     mkdir -p "$ARCHIVE"
-      #     # mkdir -p "$ARCHIVE"/{qrcode,stegano}
-      #     cp "$BIN" "$ARCHIVE"/
-      #
-      # - name: Build archive (Unix)
-      #   shell: bash
-      #   if: matrix.os != 'windows-latest'
-      #   run: |
-      #     tar czf "$ARCHIVE.tar.gz" "$ARCHIVE"
-      #     shasum -a 256 "$ARCHIVE.tar.gz" > "$ARCHIVE.tar.gz.sha256"
-      #     echo "ASSET=$ARCHIVE.tar.gz" >> $GITHUB_ENV
-      #     echo "ASSET_SUM=$ARCHIVE.tar.gz.sha256" >> $GITHUB_ENV
-      #
-      # - name: Upload release archive
-      #   env:
-      #     GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      #   shell: bash
-      #   run: |
-      #     version="${{ needs.create-release.outputs.version }}"
-      #     gh release upload "$version" ${{ env.ASSET }} ${{ env.ASSET_SUM }}
-      #
+          if [ "${{ matrix.os }}" = "windows-latest" ]; then
+          bin="target/${{ matrix.target }}/release/paperpass.exe"
+          else
+          bin="target/${{ matrix.target }}/release/paperpass"
+          fi
+          echo "BIN=$bin" >> $GITHUB_ENV
+
+      - name: Determine archive name
+        shell: bash
+        run: |
+          version="${{ needs.create-release.outputs.version }}"
+          echo "ARCHIVE=paperpass-$version-${{ matrix.name }}" >> $GITHUB_ENV
+
+      - name: Creating directory for archive
+        shell: bash
+        run: |
+          mkdir -p "$ARCHIVE"
+          # mkdir -p "$ARCHIVE"/{qrcode,stegano}
+          cp "$BIN" "$ARCHIVE"/
+
+      - name: Build archive (Unix)
+        shell: bash
+        if: matrix.os != 'windows-latest'
+        run: |
+          tar czf "$ARCHIVE.tar.gz" "$ARCHIVE"
+          shasum -a 256 "$ARCHIVE.tar.gz" > "$ARCHIVE.tar.gz.sha256"
+          echo "ASSET=$ARCHIVE.tar.gz" >> $GITHUB_ENV
+          echo "ASSET_SUM=$ARCHIVE.tar.gz.sha256" >> $GITHUB_ENV
+
+      - name: Upload release archive
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: bash
+        run: |
+          version="${{ needs.create-release.outputs.version }}"
+          gh release upload "$version" ${{ env.ASSET }} ${{ env.ASSET_SUM }}
+
