@@ -73,6 +73,7 @@ jobs:
       # Build static releases with PCRE2.
       # PCRE2_SYS_STATIC: 1
       ZIG_VERSION: 0.17.1
+      CARGO_PROFILE: release-small
     strategy:
       fail-fast: false
       matrix:
@@ -129,9 +130,9 @@ jobs:
           cargo zigbuild --profile release-small --target ${{ matrix.target }}
 
           if [ "${{ matrix.os }}" = "windows-latest" ]; then
-          bin="target/${{ matrix.target }}/release/paperpass.exe"
+          bin="target/${{ matrix.target }}/${{ env.CARGO_PROFILE }}/paperpass.exe"
           else
-          bin="target/${{ matrix.target }}/release/paperpass"
+          bin="target/${{ matrix.target }}/${{ env.CARGO_PROFILE }}/paperpass"
           fi
           echo "BIN=$bin" >> $GITHUB_ENV
 
