@@ -1,6 +1,6 @@
 [package]
 name = "paperpass"
-version = "1.1.13"
+version = "1.1.14"
 edition = "2024"
 
 [dependencies]
@@ -8,10 +8,10 @@ chrono = "0.4.45"
 colored = "3.1.1"
 crossterm = "0.29.0"
 csv = "1.4.0"
-passwords = "3.1.18"
+passwords = "3.1.19"
 serde = { version = "1.0.229", features = ["derive"] }
-thiserror = "2.0.20"
-toml = "1.1.5"
+thiserror = "2.0.21"
+toml = "1.2.3"
 totp-rs = { version = "6.0.0", features = ["otpauth"] }
 
 [build-dependencies]
