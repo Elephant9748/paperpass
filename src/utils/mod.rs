@@ -45,7 +45,7 @@ pub fn valid_store_path(path: &str) -> String {
 }
 
 pub fn check_session_type() {
-    let session = env::var(SESSION).unwrap_or_else(|_| panic!("{}", PaperpassError::EnvNotFound));
+    let session = env::var(SESSION).unwrap_or_else(|_| panic!("{}", &PaperpassError::Session));
     if session != "wayland" {
         println!("{}{}", "Your current session: ".yellow(), session.red(),);
         println!(

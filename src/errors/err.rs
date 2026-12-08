@@ -19,4 +19,6 @@ pub enum PaperpassError {
     BinariesNotFound,
     #[error("Copy to clipboard failed.")]
     CopyClipFailed,
+    #[error("Make sure session not tty and in wayland and issue in x11 clipboard")]
+    Session,
 }
